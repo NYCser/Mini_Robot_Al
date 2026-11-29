@@ -61,7 +61,6 @@ pio run -e robot                # nạp: pio run -e robot -t upload
 | Nhận diện bé (RFID + giọng), học tiếng Anh, cảnh báo, báo cáo | 🟡 **chưa có code nhận diện giọng trên robot (xem IDENTITY.md)** · **giao diện + rules + hợp đồng dữ liệu đã có**; phía robot/AI chưa làm (Phase 3) |
 
 ## Điểm cần cả nhóm chốt sớm
-1. Driver động cơ: TC1508A (14.8) hay TB6612/DRV8833 (3.3, P1-05) hay L298N mini (11.4)? → ảnh hưởng `motion`.
 2. Chân ADC đo pin, IR chống rơi, nút ESTOP, microSD → điền `include/pinmap.h`.
 3. Đồng ý state **UPDATING** bổ sung cho OTA (xem `ARCHITECTURE.md` 2.2).
 4. Broker MQTT: tự dựng (Mosquitto trên VPS/Raspberry) hay dịch vụ (HiveMQ Cloud)?
