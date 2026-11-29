@@ -1,0 +1,19 @@
+{
+  "name": "mini-robot-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MQTT <-> Firebase (Realtime DB + Firestore) bridge cho Mini Robot",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "firebase-admin": "^12.6.0",
+    "mqtt": "^5.10.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

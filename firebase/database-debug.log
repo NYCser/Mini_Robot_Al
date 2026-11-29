@@ -1,0 +1,26 @@
+WARNING: An illegal reflective access operation has occurred
+WARNING: Illegal reflective access by io.netty.util.internal.ReflectionUtil (file:/home/caoy/.cache/firebase/emulators/firebase-database-emulator-v4.11.2.jar) to field sun.nio.ch.SelectorImpl.selectedKeys
+WARNING: Please consider reporting this to the maintainers of io.netty.util.internal.ReflectionUtil
+WARNING: Use --illegal-access=warn to enable warnings of further illegal reflective access operations
+WARNING: All illegal access operations will be denied in a future release
+22:35:50.531 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO akka.event.slf4j.Slf4jLogger - Slf4jLogger started
+22:35:50.807 [main] INFO com.firebase.server.forge.App$ - Listening at 127.0.0.1:9191
+22:35:51.397 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO com.firebase.core.namespace.NamespaceActor - demo-minirobot-default-rtdb successfully activated FBKV (SurveyIdle(0)) wait: 201ms, init: 0ms
+22:35:51.670 [NamespaceSystem-blocking-namespace-operation-dispatcher-7] INFO com.firebase.core.namespace.StateManager - Namespace demo-minirobot-default-rtdb status Active to Active
+22:35:52.210 [FirebaseWorkerPool-1-3] WARN com.firebase.core.persistence.backend.dummy.EmulatorMetadataPersistence - Multiple projectIds are not recommended in single project mode. Requested 
+namespace demo-minirobot, but the emulator is configured for demo-minirobot-default-rtdb. To 
+opt-out of single project mode add/set the singleProjectMode: false property in 
+the firebase.json emulators config. 
+22:35:52.218 [NamespaceSystem-akka.actor.default-dispatcher-6] INFO com.firebase.core.namespace.NamespaceActor - demo-minirobot successfully activated FBKV (SurveyIdle(0)) wait: 3ms, init: 0ms
+22:35:52.269 [NamespaceSystem-blocking-namespace-operation-dispatcher-7] INFO com.firebase.core.namespace.StateManager - Namespace demo-minirobot status Active to Active
+22:36:02.398 [FirebaseWorkerPool-1-1] WARN com.firebase.server.forge.App$ - Received service account token eyJh...In0., assuming ownership.
+22:36:02.579 [FirebaseWorkerPool-1-2] WARN com.firebase.server.forge.App$ - Received service account token eyJh...In0., assuming ownership.
+22:36:02.642 [FirebaseWorkerPool-1-3] WARN com.firebase.server.forge.App$ - Received service account token eyJh...SJ9., assuming ownership.
+22:36:02.674 [FirebaseWorkerPool-1-4] WARN com.firebase.server.forge.App$ - Received service account token eyJh...In0., assuming ownership.
+22:36:02.748 [FirebaseWorkerPool-1-1] WARN com.firebase.server.forge.App$ - Received service account token eyJh...SJ9., assuming ownership.
+22:36:02.811 [FirebaseWorkerPool-1-2] WARN com.firebase.server.forge.App$ - Received service account token eyJh...In0., assuming ownership.
+22:36:03.492 [Thread-0] INFO com.firebase.server.forge.App$ - Attempting graceful shutdown.
+22:36:03.499 [NamespaceSystem-akka.actor.default-dispatcher-12] INFO com.firebase.core.namespace.Terminator$Terminator - 2 actors left to terminate: demo-minirobot, demo-minirobot-default-rtdb
+22:36:03.505 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO com.firebase.core.namespace.NamespaceActor - stopped namespace actor for demo-minirobot-default-rtdb
+22:36:03.505 [NamespaceSystem-akka.actor.default-dispatcher-6] INFO com.firebase.core.namespace.NamespaceActor - stopped namespace actor for demo-minirobot
+22:36:03.512 [Thread-0] INFO com.firebase.server.forge.App$ - Graceful shutdown complete.

@@ -1,0 +1,3 @@
+{ "name": "mini-robot-ota-tools", "private": true, "type": "module",
+  "scripts": { "publish": "node publish.mjs", "test": "node --test test/" },
+  "dependencies": { "firebase-admin": "^12.6.0" } }

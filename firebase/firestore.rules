@@ -1,0 +1,127 @@
+rules_version = '2';
+// ============================================================================
+//  Mô hình: MỖI NHÀ = 1 "hid". Mọi bản ghi của nhà có trường `hid`.
+//  3 vai trò (custom claim `role`, kèm `hid`; bé còn có `studentId`):
+//    parent  – quản lý TOÀN BỘ dữ liệu của nhà mình (bé, robot, lịch, bài học, báo cáo, cảnh báo, xoá lịch sử)
+//    student – chỉ đọc kết quả/hồ sơ CỦA MÌNH; làm bài, hỏi gia sư; KHÔNG xoá, KHÔNG xem nhật ký truy cập, KHÔNG xem cảnh báo
+//    admin   – quản lý sản phẩm: danh sách thiết bị, phiên bản firmware, OTA. KHÔNG đọc dữ liệu của bé/nhà nào.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function role()      { return request.auth != null ? request.auth.token.role : ''; }
+    function isAdmin()   { return role() == 'admin'; }
+    function isParent()  { return role() == 'parent'; }
+    function isStudent() { return role() == 'student'; }
+    function myHid()     { return request.auth.token.hid; }
+    function homeRead()  { return isParent() && resource.data.hid == myHid(); }                     // bản ghi đã có
+    function homeNew()   { return isParent() && request.resource.data.hid == myHid(); }             // bản ghi sắp ghi
+    function keepHid()   { return request.resource.data.hid == resource.data.hid; }
+    function mineAsStudent() { return isStudent() && request.auth.token.studentId == resource.data.studentId; }
+    // Bé tự đặt lịch cho robot: cần phụ huynh bật (students/<id>.scheduleAllowed), giờ 06:00–21:00, tên ngắn. Việc phải thuộc 1 trong 2 nhóm:
+    //  (a) việc an toàn bé tự cấu hình: expression | remind | lesson | alarm  (tham số chi tiết + tối đa 5 lịch/bé do bridge ép; bé không nhập câu nói tự do)
+    //  (b) lịch MẪU của phụ huynh (schedules/<templateId> có kidPick=true, cùng nhà): việc + tên phải GIỐNG HỆT mẫu, bé chỉ chọn giờ/ngày.
+    function kidTemplateOk(d) {
+      let t = get(/databases/$(database)/documents/schedules/$(d.templateId)).data;
+      return t.hid == myHid() && t.get('kidPick', false) == true && t.get('createdBy', '') != 'student'
+        && t.action.type in ['expression', 'say', 'lesson', 'alarm', 'remind'] && d.action == t.action && d.name == t.name;
+    }
+    function kidCreate() {
+      let d = request.resource.data;
+      return isStudent() && d.hid == myHid() && d.studentId == request.auth.token.studentId && d.createdBy == 'student'
+        && get(/databases/$(database)/documents/students/$(request.auth.token.studentId)).data.get('scheduleAllowed', false) == true
+        && d.deviceId is string && d.name is string && d.name.size() <= 40
+        && d.time is string && d.time >= '06:00' && d.time <= '21:00'
+        && d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+        && !('locked' in d) && !('kidPick' in d)
+        && ((d.get('templateId', null) == null && d.action.type in ['expression', 'remind', 'lesson', 'alarm'])
+            || (d.get('templateId', null) is string && kidTemplateOk(d)));
+    }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---- Thiết bị (robot) ----
+    match /devices/{id} {
+      allow read: if isAdmin() || homeRead() || (isStudent() && resource.data.hid == myHid());
+      allow update: if (isAdmin() && onlyChanges(['name', 'otaChannel'])) || (homeRead() && keepHid() && onlyChanges(['name']));
+      match /events/{e} {
+        allow read: if isParent() && get(/databases/$(database)/documents/devices/$(id)).data.hid == myHid();   // admin không đọc sự kiện của nhà
+        allow write: if false;
+      }
+    }
+    match /device_configs/{id} { allow read: if homeRead(); allow create, update: if homeNew(); allow delete: if false; }   // bridge đẩy xuống robot qua MQTT
+    match /schedules/{id} {
+      // bé thấy: lịch của mình + lịch mẫu phụ huynh cho chọn (kidPick). Không thấy lịch riêng của phụ huynh hay của bạn.
+      allow read: if homeRead() || (isStudent() && resource.data.hid == myHid() && (resource.data.get('studentId', '') == request.auth.token.studentId || resource.data.get('kidPick', false) == true));
+      allow create: if (homeNew() && request.resource.data.deviceId is string && request.resource.data.name is string) || kidCreate();
+      // phụ huynh sửa/xoá mọi lịch (kể cả khoá lịch của bé); bé chỉ bật/tắt lịch của mình khi chưa bị khoá
+      allow update: if (homeRead() && keepHid())
+                    || (isStudent() && resource.data.createdBy == 'student' && resource.data.studentId == request.auth.token.studentId && resource.data.hid == myHid()
+                        && resource.data.get('locked', false) == false && onlyChanges(['enabled', 'updatedAt']));
+      allow delete: if homeRead() || (isStudent() && resource.data.createdBy == 'student' && resource.data.studentId == request.auth.token.studentId && resource.data.hid == myHid());
+    }
+    // ---- Phiên bản firmware: CHỈ quản trị sản phẩm ----
+    match /firmware_releases/{v} {
+      allow read: if isAdmin() || isParent();                      // phụ huynh chỉ cần biết có bản mới
+      allow update: if isAdmin() && onlyChanges(['status']);
+      allow create, delete: if false;                              // chỉ tool publish.mjs (Admin SDK)
+    }
+
+    // ---- Các bé trong nhà ----
+    match /students/{id} {
+      allow read: if homeRead() || (isStudent() && request.auth.token.studentId == id);
+      allow create: if homeNew();
+      allow update: if (homeRead() && keepHid())
+                    || (isStudent() && request.auth.token.studentId == id && onlyChanges(['prefs']));   // bé chỉ sửa tuỳ chọn cá nhân
+      allow delete: if homeRead();
+    }
+    match /vocab_sets/{id} {
+      allow read: if homeRead() || (isStudent() && resource.data.hid == myHid());
+      allow create: if homeNew();
+      allow update: if homeRead() && keepHid();
+      allow delete: if homeRead();
+    }
+    match /sessions/{id} {
+      allow read: if homeRead() || mineAsStudent();
+      // bé làm bài trên web → tự ghi buổi 'quiz' của mình; robot/gateway ghi buổi nói bằng Admin SDK
+      allow create: if isStudent() && request.resource.data.studentId == request.auth.token.studentId && request.resource.data.hid == myHid()
+                    && request.resource.data.kind == 'quiz' && request.resource.data.words <= 20;
+      // phụ huynh chỉ SỬA gán bé (khi robot nhận nhầm), không sửa điểm
+      allow update: if homeRead() && keepHid() && onlyChanges(['studentId', 'confirmed', 'via']);
+      allow delete: if homeRead();                                  // xoá lịch sử: chỉ phụ huynh
+    }
+    match /vocab_progress/{id} {
+      allow read: if homeRead() || mineAsStudent();
+      allow create, update: if isStudent() && request.resource.data.studentId == request.auth.token.studentId && request.resource.data.hid == myHid()
+                            && id.matches(request.auth.token.studentId + '_.*');
+      allow delete: if homeRead();
+    }
+    // Gia sư AI: bé chỉ ghi câu hỏi của mình; dịch vụ AI (Admin SDK) ghi câu trả lời. Phụ huynh đọc được lịch sử chat của con.
+    match /tutor_chats/{sid}/messages/{m} {
+      allow read: if isStudent() && request.auth.token.studentId == sid;
+      allow read: if isParent() && get(/databases/$(database)/documents/students/$(sid)).data.hid == myHid();
+      allow create: if isStudent() && request.auth.token.studentId == sid && request.resource.data.who == 'child'
+                    && request.resource.data.text is string && request.resource.data.text.size() <= 200;
+      allow update, delete: if false;
+    }
+
+    // ---- Cảm xúc & cảnh báo: CHỈ phụ huynh; chỉ được cập nhật xử lý, không tạo/xoá (robot/gateway/gia sư tạo bằng Admin SDK) ----
+    match /alerts/{id} {
+      allow read: if homeRead();
+      allow update: if homeRead() && keepHid() && onlyChanges(['status', 'note', 'handledAt']);
+      allow create, delete: if false;
+    }
+    // ---- Nhật ký truy cập: phụ huynh đọc; chỉ tạo, KHÔNG sửa/xoá; bé và quản trị không truy cập ----
+    match /access_log/{id} {
+      allow read: if homeRead();
+      allow create: if homeNew() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /feedback/{id} { allow read: if isAdmin(); allow create: if isAdmin() && request.resource.data.uid == request.auth.uid; allow update, delete: if false; }
+    // Cài đặt riêng của nhà có id "<hid>_<khoá>"; riêng "pilot" là của quản trị sản phẩm.
+    match /settings/{key} {
+      allow read: if (isParent() && key.matches(myHid() + '_.*')) || (isAdmin() && key == 'pilot');
+      allow write: if (isParent() && key.matches(myHid() + '_.*')) || (isAdmin() && key == 'pilot');
+    }
+    match /users/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

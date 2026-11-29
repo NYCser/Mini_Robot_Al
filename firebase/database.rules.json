@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "devices": {
+      "$id": {
+        // `hid` (nhà sở hữu robot) do bridge ghi từ Firestore devices/<id>.hid. Bridge dùng Admin SDK nên bỏ qua rules.
+        // Phụ huynh + bé của nhà đó đọc được trạng thái sống. Quản trị sản phẩm chỉ đọc các nhánh KỸ THUẬT (xem bên dưới).
+        ".read": "auth != null && (auth.token.role == 'parent' || auth.token.role == 'student') && auth.token.hid == data.child('hid').val()",
+        "status":    { ".read": "auth != null && auth.token.role == 'admin'" },
+        "state":     { ".read": "auth != null && auth.token.role == 'admin'" },
+        "ota":       { ".read": "auth != null && auth.token.role == 'admin'" },
+        // telemetry KHÔNG chứa danh tính bé: `who` (bé nào đang học) bridge ghi riêng ở devices/<id>/who → admin không đọc được
+        "telemetry": { ".read": "auth != null && auth.token.role == 'admin'" },
+        "control": {
+          // Phụ huynh điều khiển robot của nhà mình
+          ".write": "auth != null && auth.token.role == 'parent' && auth.token.hid == root.child('devices').child($id).child('hid').val()",
+          "drive": {
+            ".validate": "newData.hasChildren(['l','r']) && newData.child('l').isNumber() && newData.child('r').isNumber() && newData.child('l').val() >= -100 && newData.child('l').val() <= 100 && newData.child('r').val() >= -100 && newData.child('r').val() <= 100"
+          },
+          "cmd_queue": {
+            "$cmd": {
+              // Bé: chỉ biểu cảm / đánh thức.  Quản trị sản phẩm: chỉ lệnh OTA (từ xa).  Phụ huynh: ghi được ở cấp control.
+              ".write": "auth != null && ((auth.token.role == 'student' && auth.token.hid == root.child('devices').child($id).child('hid').val() && (newData.child('type').val() == 'expression' || newData.child('type').val() == 'wake')) || (auth.token.role == 'admin' && (newData.child('type').val() == 'ota_check' || newData.child('type').val() == 'ota_channel')))",
+              ".validate": "newData.hasChildren(['type']) && newData.child('type').isString() && newData.child('type').val().matches(/^(stop|estop|expression|mode|wake|sleep|reboot|ota_check|ota_channel|auto|say|lesson|enroll_voice|enroll_card)$/)"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mini Robot · Trang điều khiển</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <div class="card loginbox">
+    <h1><span class="logo">◔◔</span> Mini Robot</h1>
+    <div class="tabs" id="loginTabs"><button data-t="staff" class="active" type="button">Phụ huynh · Quản trị</button><button data-t="student" type="button">🧒 Bé</button></div>
+    <form id="formStaff">
+      <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Đăng nhập</button>
+    </form>
+    <form id="formStudent" class="hidden">
+      <p class="muted small">Nhập mã của em và 6 số PIN bố mẹ đã tạo.</p>
+      <input id="hsCode" placeholder="Mã của em, ví dụ HS001" autocapitalize="characters" autocomplete="username" required>
+      <input id="hsPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="PIN 6 số" autocomplete="current-password" required>
+      <button class="btn primary big" type="submit">Vào học nào!</button>
+    </form>
+    <p id="loginErr" class="err"></p>
+    <div id="demoLogin" class="hidden demoLogin">
+      <p class="muted small">DEMO — chọn nhanh một tài khoản mẫu:</p>
+      <div class="quick">
+        <button class="btn" type="button" data-kind="staff" data-id="admin@demo" data-pw="demo">Quản trị sản phẩm</button>
+        <button class="btn" type="button" data-kind="staff" data-id="ph@demo" data-pw="demo">Phụ huynh (cả nhà)</button>
+        <button class="btn" type="button" data-kind="student" data-id="HS001" data-pw="123456">Bé HS001 / 123456</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <header class="top">
+    <button id="menuBtn" class="icon menubtn" aria-label="Mở menu">☰</button>
+    <div class="brand"><span class="logo">◔◔</span><b>Mini Robot</b><span id="demoTag" class="tag hidden">DEMO</span></div>
+    <select id="roleSwitch" class="hidden" aria-label="Đổi vai trò (demo)"></select>
+    <div class="devpick"><select id="deviceSelect" aria-label="Chọn robot"></select><span id="onlineDot" class="dot off"></span></div>
+    <span id="userTag" class="muted small userTag"></span>
+    <button id="themeBtn" class="icon" aria-label="Đổi giao diện sáng/tối">◐</button>
+    <button id="logoutBtn" class="icon" aria-label="Đăng xuất" title="Đăng xuất">⎋</button>
+  </header>
+  <nav class="nav" id="nav"></nav>
+  <main>
+    <div class="viewhead"><h2 id="viewTitle"></h2><span id="viewPhase"></span></div>
+    <div id="view" class="view"></div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/kid-defs.js"></script>
+<script src="js/api-demo.js"></script>
+<script src="js/api-firebase.js"></script>
+<!-- Màn hình theo phase: thêm màn mới = thêm 1 file + 1 dòng ở đây -->
+<script src="js/v-phase1.js"></script>
+<script src="js/v-phase2.js"></script>
+<script src="js/v-phase3.js"></script>
+<script src="js/v-student.js"></script>
+<script src="js/v-kid-schedule.js"></script>
+<script>MR.boot();</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Firmware .bin: tải công khai theo URL có token (robot không đăng nhập); chữ ký ECDSA bảo vệ tính toàn vẹn.
+    match /firmware/{channel}/{file} { allow read: if true; allow write: if false; }   // upload bằng Admin SDK
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

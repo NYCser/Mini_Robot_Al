@@ -1,0 +1,4 @@
+keys/*.pem
+!keys/*public.pem
+node_modules/
+out/
